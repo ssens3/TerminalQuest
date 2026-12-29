@@ -17,6 +17,11 @@ const CONFIG = '[user]\n\tname = Sam Learner\n\temail = sam@example.com\n[init]\
 // Newer Git versions reword a few hints. The simulator imitates 2.47, so newer wording is mapped back before comparing.
 const olderWording = (t) => t.replace('(fix conflicts and run "git merge --continue")', '(fix conflicts and run "git commit")').replace('(use "git merge --continue" to conclude the merge)', '(use "git commit" to conclude merge)')
   .replace(/To push to multiple remotes at once[\s\S]*?git push <groupname>\n\n?/, '');
+// The simulator imitates Bash 5.2 and GNU tools, as on Ubuntu 24.04. Other systems word shell errors differently.
+// There, a failing shell command only has to fail in both places. Normal output and everything from Git stay exact.
+const version = (c) => spawnSync(c, ['--version'], { encoding: 'utf8' }).stdout ?? '';
+const sameTools = /version 5\.2/.test(version('bash')) && /GNU coreutils/.test(version('mkdir'));
+const failure = (r) => ({ ...r, code: r.code ? 1 : 0, err: r.err ? 'an error message' : '' });
 const NOISE = /^(remote:|Enumerating|Counting|Compressing|Delta|Writing|Total|Unpacking|Receiving|Resolving|done\.).*\n?/gm;
 const ANA = { name: 'Ana Ruiz', email: 'ana@example.com' };
 async function compare(name, lines, { skipErr = [], hub, hideIds } = {}) {
@@ -44,6 +49,10 @@ async function compare(name, lines, { skipErr = [], hub, hideIds } = {}) {
         const mine = await m.run(line);
         const got = { code: mine.code, out: clean(mine.out), err: clean(mine.err) }, want = { code: r.status, out: olderWording(clean(r.stdout.slice(0, cut))), err: olderWording(clean(r.stderr)) };
         if (skipErr.some((x) => line.includes(x))) got.err = want.err;
+        if (!sameTools && !/\bgit\b/.test(line)) {
+          Object.assign(got, failure(got)); Object.assign(want, failure(want));
+          if (/2>&1|cat err\.txt|cat all\.txt/.test(line)) got.out = want.out;      // these print a stored error message
+        }
         if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`$ ${line}\n--- simulator (${got.code})\n${got.out}${got.err}--- real (${want.code})\n${want.out}${want.err}`);
       }
       assert.equal(bad.length, 0, '\n' + bad.join('\n'));
