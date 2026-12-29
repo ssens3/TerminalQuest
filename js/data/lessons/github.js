@@ -1,0 +1,58 @@
+import { site, TEAM } from '../projects.js';
+import { urlFor } from '../../git/hub.js';
+const GC = '~/projects/garden-club', KEY = 'sam-learner/garden-club', URL_ = urlFor(KEY);
+const cloned = async (b) => { b.hub(KEY, site, { days: 6 }); await b.ago(5).run('~/projects', `git clone ${URL_}`); b.world.data.offset = 0; return b.start(GC); };
+export const github = [
+  {
+    id: 'remotes-and-push', title: 'Remotes, clone and push', mins: 9, skills: ['remotes', 'push', 'clone'],
+    concept: 'A remote is a copy of your repository on another computer, usually on GitHub.',
+    purpose: 'It is a backup, a meeting point, and the way others see your work.',
+    explain: ['There are two ways to begin. If the project exists online, `git clone URL` downloads it and connects it. If it exists only on your computer, create an empty repository on GitHub, then `git remote add origin URL`.', '`git push -u origin main` uploads main. `-u` links your main to the one on the server, the **upstream**. After that, git push and git pull need no further words.', '`origin/main` is your computer\'s memory of where main was on the server when you last talked to it. It is updated only by push, fetch and pull.', 'In this simulator GitHub is simulated too. Create repositories in the Remote panel. No account is needed and nothing leaves your browser.'],
+    flow: { title: 'First push', steps: [['local commits', 'only on your computer'], ['remote add', 'an address, nothing sent'], ['push -u', 'commits travel'], ['origin/main', 'your record of it']] }, viz: true,
+    syntax: 'git clone URL\ngit remote add origin URL\ngit push -u origin main',
+    examples: [{ run: ['git remote -v'], note: 'The address, for fetch and push.' }, { run: ['echo "x" >> README.md', 'git commit -am "Update"', 'git status', 'git push'], note: 'One commit travels.' }],
+    mistakes: [['Creating the GitHub repository with a README', 'Then it already has a commit you lack, and the first push is rejected. Leave it empty.'], ['Password refused', 'GitHub stopped accepting account passwords for Git in 2021. Use the GitHub login helper, a token, or an SSH key.']],
+    practical: 'Push at the end of the day. A broken laptop then costs you a laptop, not your work.',
+    practice: { story: 'Your site has commits but no remote. An empty repository is ready at ' + URL_ + '.', setup: async (b) => { b.hub(KEY, null); await b.garden(); }, goals: [{ id: 'add', text: 'origin is connected', check: (q) => /sam-learner\/garden-club/.test(q.repo(GC).s.config['remote.origin.url'] ?? '') }, { id: 'push', text: 'main is on the server and tracked', check: (q) => q.pushed(GC, KEY) && !!q.repo(GC).upstream('main') }], hints: [`git remote add origin ${URL_}`, 'git push -u origin main'], solutions: [[`git remote add origin ${URL_}`, 'git push -u origin main']] },
+    related: ['fetch-and-pull', 'readme-and-collaboration'], cmds: ['git remote', 'git push', 'git clone'],
+  },
+  {
+    id: 'fetch-and-pull', title: 'Fetch and pull', mins: 8, skills: ['pull'],
+    concept: 'fetch downloads news. pull downloads news and merges it into your branch.',
+    purpose: 'Others push while you work. Your copy has to catch up.',
+    explain: ['`git fetch` updates origin/main and leaves your files alone. Then `git status` says how far behind you are, and `git log HEAD..origin/main` lists the new commits.', '`git pull` does the fetch and then a merge. If you have no commits of your own, it is a simple fast-forward. If you do, a merge commit appears, or a conflict.', 'A rejected push with "fetch first" means that the server has commits you lack. Pull, then push. Do not force: `git push --force` replaces the branch on the server and can delete other people\'s work.', 'Commit or stash your own changes before you pull.'],
+    flow: { title: 'pull = fetch + merge', steps: [['server', 'new commits'], ['git fetch', 'origin/main moves'], ['git merge', 'main moves too'], ['your files', 'are updated']] }, viz: true,
+    syntax: 'git fetch\ngit pull',
+    examples: [{ run: ['git fetch', 'git status'], note: 'Nothing new this time.' }, { run: ['git pull'], note: 'Already up to date.' }],
+    mistakes: [['Forcing after a rejection', 'The rejection protects a colleague\'s commit.'], ['Reading origin/main as live', 'It is as old as your last fetch.']],
+    practical: 'Pull when you start and before you push.',
+    practice: { story: 'Ben has pushed something while you were at lunch.', setup: async (b) => { await cloned(b); b.teammate(KEY, { 'src/style.css': site['src/style.css'] + '\nh1 {\n  letter-spacing: 0;\n}\n' }, 'Tidy the headline', { author: TEAM.ben, hours: 1 }); }, goals: [{ id: 'fetch', text: 'Fetch, and look at the new commit before merging', check: (q) => q.ran(/git fetch/) && q.ran(/git (log|show|diff|status)/) }, { id: 'pull', text: 'Your main contains Ben\'s commit', check: (q) => q.commits(GC).some((c) => c.name === 'Ben Okafor') }], hints: ['git fetch', 'git log HEAD..origin/main shows what is new.', 'git pull, or git merge origin/main'], solutions: [['git fetch', 'git log HEAD..origin/main', 'git pull'], ['git fetch', 'git status', 'git merge origin/main']] },
+    related: ['remotes-and-push', 'merge-conflicts'], cmds: ['git fetch', 'git pull'], compare: 'fetch-pull',
+  },
+  {
+    id: 'pull-requests', title: 'Pull requests', mins: 8, skills: ['branches', 'push', 'pull'],
+    concept: 'A pull request asks others to review a branch before it joins main.',
+    purpose: 'Two pairs of eyes find more, and discussions stay next to the code.',
+    explain: ['A pull request is a feature of GitHub, not of Git. The branch and the merge are ordinary Git. GitHub adds the page around them, with comments, checks and a merge button.', 'The routine: switch to a new branch, commit, `git push -u origin my-branch`, open the pull request on the website, answer comments with further commits, merge.', 'The merge happens **on the server**. Your own main knows nothing about it until you `git switch main` and `git pull`.', 'Keep requests small. Ten lines get a careful review, a thousand get a thumbs-up.'],
+    flow: { title: 'From branch to main', steps: [['branch', 'work apart'], ['push', 'visible to others'], ['pull request', 'discuss'], ['merge', 'on the server'], ['git pull', 'back to you']] },
+    syntax: 'git switch -c name\ngit push -u origin name',
+    examples: [{ run: ['git switch -c contact', 'touch contact.html', 'git add .', 'git commit -m "Add contact page"', 'git push -u origin contact'], note: 'Now the branch is on the server, ready for a pull request.' }],
+    mistakes: [['Continuing on a merged branch', 'Start the next task from an updated main.'], ['Forgetting to pull', 'Your main is behind right after your own request was merged.']],
+    practical: 'Describe why, not only what. Link the issue. Add a screenshot for visual changes.',
+    practice: { story: 'Suggest a change to your own project the way a team would.', setup: cloned, goals: [{ id: 'push', text: 'A new branch is on the server', check: (q) => q.hub(KEY).branches().length > 1 }, { id: 'pr', text: 'Open a pull request in the Remote panel and merge it', check: (q) => q.w.hub.repos[KEY].pulls.some((p) => p.state === 'merged') }, { id: 'pull', text: 'Bring the result into your local main', after: ['pr'], check: (q) => q.repo(GC).branch === 'main' && q.pushed(GC, KEY) }], hints: ['git switch -c hours, change a file, commit, git push -u origin hours', 'Open the Remote tab next to the terminal. It offers a pull request for the new branch.', 'git switch main, then git pull'], solutions: [['git switch -c hours', 'echo "Open daily" >> README.md', 'git commit -am "Add hours"', 'git push -u origin hours', { hub: 'pull', from: 'hours' }, { hub: 'merge', n: 1 }, 'git switch main', 'git pull']] },
+    related: ['branches-and-merging', 'readme-and-collaboration'], cmds: ['git switch', 'git push', 'git pull'],
+  },
+  {
+    id: 'readme-and-collaboration', title: 'README, access and good manners', mins: 6, skills: ['remotes', 'clone'],
+    concept: 'A repository is read far more often than it is written.',
+    purpose: 'A clear README and tidy habits save your team hours.',
+    explain: ['`README.md` is the front page. Say what the project is, how to start it, and whom to ask. It is written in Markdown: `#` for a heading, `-` for a list.', '**Access errors.** "Repository not found" can mean a wrong address, or a private repository that you may not see. GitHub does not say which. "Permission denied (publickey)" means that your SSH key is missing. "403" means that you may read but not write.', 'If you may not write to a project, make your own copy on GitHub, a **fork**. Push there and open a pull request from it.', 'Do not push directly to main in a team, do not rewrite shared history, and never upload secrets.'],
+    flow: { title: 'Contributing without write access', steps: [['fork', 'your copy on GitHub'], ['clone', 'to your computer'], ['push', 'to your fork'], ['pull request', 'to the original']] },
+    syntax: 'git clone URL',
+    examples: [{ run: ['cd ~', 'git clone https://github.com/sam-learner/recipe-bx.git'], note: 'A typo in the address.' }, { run: ['git clone git@github.com:sam-learner/recipe-box.git'], note: 'An SSH address without a key.' }],
+    mistakes: [['"Works for me" instructions', 'Follow your own README on a clean copy once.'], ['Trying passwords again and again', 'Read the message. GitHub wants a token or key.']],
+    practical: 'An hour spent on the README is repaid with every new teammate.',
+    practice: { story: 'The garden website of the club belongs to someone else: https://github.com/garden-club/website.git', setup: (b) => b.hub('garden-club/website', site).start('~/projects'), goals: [{ id: 'clone', text: 'Clone it', check: (q) => !!q.repo('~/projects/website') }, { id: 'try', text: 'Commit a change and try to push it. Read the answer', check: (q) => q.failedWith(/403|denied/) }], hints: ['git clone https://github.com/garden-club/website.git', 'cd website, change README.md, git commit -am "Test", git push. The refusal is expected.'], solutions: [['git clone https://github.com/garden-club/website.git', 'cd website', 'echo hi >> README.md', 'git commit -am "Test"', 'git push']] },
+    related: ['remotes-and-push', 'pull-requests'], cmds: ['git clone', 'git push'],
+  },
+];

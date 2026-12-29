@@ -1,0 +1,16 @@
+/* Colour: a peach wall, plum ink, leaf green for things that grow, sunflower for XP. Night shows the same room after dark. */
+@font-face { font-family: 'Atkinson Next'; src: url('../assets/fonts/next.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Atkinson Mono'; src: url('../assets/fonts/mono.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fffaf7, #1d1725); --wall: light-dark(#fbdccd, #35283f); --surface: light-dark(#ffffff, #292134); --raised: light-dark(#fdf1ea, #332a40);
+  --ink: light-dark(#35263c, #f4ebf2); --muted: light-dark(#6d5d73, #bfb0c6); --line: light-dark(#eedcd3, #463a53);
+  --plum: light-dark(#5b3a78, #cdaaf2); --on-plum: light-dark(#ffffff, #261a33); --leaf: light-dark(#23784f, #7bd3a4); --leaf-soft: light-dark(#d5efdf, #21433a);
+  --sun: light-dark(#f2b233, #f7c95c); --sun-soft: light-dark(#fff0c9, #4a3c21); --rose: light-dark(#b3324f, #ff9db0); --rose-soft: light-dark(#fde0e3, #4d2835); --sky: light-dark(#cfe6f7, #26405a); --sky-ink: light-dark(#22577f, #a4d3f5); --lilac: light-dark(#e6dcf6, #40335a);
+  --term: light-dark(#1b1524, #130e1a); --term-2: light-dark(#251d31, #1f1729); --term-edge: light-dark(transparent, #463a53); --term-ink: #ece3f1; --term-dim: #9d8fab; --term-line: #3b3049;
+  --r: 18px; --r-s: 11px; --shadow: 0 1px 2px light-dark(#5b3a7814, #0004), 0 8px 24px -12px light-dark(#5b3a7833, #0007);
+  --sans: 'Atkinson Next', 'Segoe UI', system-ui, sans-serif; --mono: 'Atkinson Mono', ui-monospace, 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --term-size: 15px;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }

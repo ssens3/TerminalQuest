@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function saved(max) {
+      let d = request.resource.data;
+      return d.json is string && d.json.size() < max && d.updated is number;
+    }
+    // Each person reads and writes only their own documents. Everything else is refused.
+    match /users/{uid}/data/progress {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && saved(400000)
+        && request.resource.data.keys().hasOnly(['json', 'xp', 'updated'])
+        && request.resource.data.xp is number && request.resource.data.xp >= 0;
+    }
+    match /users/{uid}/sandboxes/{slot} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && slot == 'main' && saved(950000)
+        && request.resource.data.keys().hasOnly(['json', 'updated']);
+    }
+  }
+}

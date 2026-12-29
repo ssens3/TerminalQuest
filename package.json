@@ -1,0 +1,12 @@
+{
+  "name": "terminalquest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A learning game for the terminal, npm, Git and GitHub, played on a simulated computer.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "node tests/serve.mjs"
+  },
+  "license": "MIT"
+}
