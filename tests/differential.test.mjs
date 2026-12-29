@@ -13,6 +13,10 @@ process.env.TZ = 'UTC';
 const have = ['git', 'bash'].every((c) => spawnSync(c, ['--version']).status === 0);
 const CONFIG = '[user]\n\tname = Sam Learner\n\temail = sam@example.com\n[init]\n\tdefaultBranch = main\n[pull]\n\trebase = false\n[advice]\n\tstatusHints = true\n';
 
+// Git 2.48 and later list origin/HEAD after a fetch, older versions only after a clone. The remote test ignores that line.
+// Newer Git versions reword a few hints. The simulator imitates 2.47, so newer wording is mapped back before comparing.
+const olderWording = (t) => t.replace('(fix conflicts and run "git merge --continue")', '(fix conflicts and run "git commit")').replace('(use "git merge --continue" to conclude the merge)', '(use "git commit" to conclude merge)')
+  .replace(/To push to multiple remotes at once[\s\S]*?git push <groupname>\n\n?/, '');
 const NOISE = /^(remote:|Enumerating|Counting|Compressing|Delta|Writing|Total|Unpacking|Receiving|Resolving|done\.).*\n?/gm;
 const ANA = { name: 'Ana Ruiz', email: 'ana@example.com' };
 async function compare(name, lines, { skipErr = [], hub, hideIds } = {}) {
@@ -36,9 +40,9 @@ async function compare(name, lines, { skipErr = [], hub, hideIds } = {}) {
         const env = { PATH: process.env.PATH, HOME: home, USER: 'learner', TZ: 'UTC', LC_ALL: 'C.UTF-8', GIT_AUTHOR_DATE: `${t} +0000`, GIT_COMMITTER_DATE: `${t} +0000`, GIT_CONFIG_NOSYSTEM: '1', GIT_EDITOR: 'true', TERM: 'dumb' };
         const r = spawnSync('bash', ['--norc', '-c', `cd "${cwd}" || exit\n${line}\n__c=$?; printf '\\n@@%s' "$PWD"; exit $__c`], { env, encoding: 'utf8' });
         const cut = r.stdout.lastIndexOf('\n@@'); cwd = r.stdout.slice(cut + 3);
-        const clean = (s) => (/^find /.test(line) ? s.split('\n').sort().join('\n') : s).replaceAll(`${root}/srv/`, 'https://github.com/').replaceAll(root, '').replace(NOISE, '').replace(/\b[0-9a-f]{7,40}\b/g, (h) => (hideIds ? '#' : h)).replace(/(Dropped refs\/stash@\{\d+\} \()\w+/g, '$1').replace(/^ Date: .*\n/gm, /revert|cherry/.test(line) ? '' : '$&').replace(/^bash: line \d+: /gm, 'bash: ').replace(/[ \t]+$/gm, '');
+        const clean = (s) => (/^find /.test(line) ? s.split('\n').sort().join('\n') : s).replaceAll(`${root}/srv/`, 'https://github.com/').replaceAll(root, '').replace(NOISE, '').replace(/\b[0-9a-f]{7,40}\b/g, (h) => (hideIds ? '#' : h)).replace(/^ +(remotes\/)?origin\/HEAD -> .*\n/gm, (l) => (hideIds ? '' : l)).replace(/(Dropped refs\/stash@\{\d+\} \()\w+/g, '$1').replace(/^ Date: .*\n/gm, /revert|cherry/.test(line) ? '' : '$&').replace(/^bash: line \d+: /gm, 'bash: ').replace(/[ \t]+$/gm, '');
         const mine = await m.run(line);
-        const got = { code: mine.code, out: clean(mine.out), err: clean(mine.err) }, want = { code: r.status, out: clean(r.stdout.slice(0, cut)), err: clean(r.stderr) };
+        const got = { code: mine.code, out: clean(mine.out), err: clean(mine.err) }, want = { code: r.status, out: olderWording(clean(r.stdout.slice(0, cut))), err: olderWording(clean(r.stderr)) };
         if (skipErr.some((x) => line.includes(x))) got.err = want.err;
         if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`$ ${line}\n--- simulator (${got.code})\n${got.out}${got.err}--- real (${want.code})\n${want.out}${want.err}`);
       }
